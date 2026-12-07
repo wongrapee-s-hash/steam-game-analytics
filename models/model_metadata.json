@@ -1,0 +1,173 @@
+{
+  "best_model_name": "XGBoost",
+  "feature_cols": [
+    "price",
+    "is_free",
+    "release_year",
+    "release_month",
+    "required_age",
+    "dlc_count",
+    "has_dlc",
+    "achievements",
+    "has_achievements",
+    "windows",
+    "mac",
+    "linux",
+    "num_platforms",
+    "num_languages",
+    "num_audio_languages",
+    "has_full_audio",
+    "has_thai_support",
+    "has_website",
+    "desc_word_count",
+    "is_singleplayer",
+    "is_multiplayer",
+    "is_coop",
+    "has_controller",
+    "has_workshop",
+    "has_steam_cloud",
+    "has_trading_cards",
+    "num_genres",
+    "genre_indie",
+    "genre_action",
+    "genre_adventure",
+    "genre_casual",
+    "genre_rpg",
+    "genre_simulation",
+    "genre_strategy",
+    "genre_free_to_play",
+    "genre_early_access",
+    "genre_sports",
+    "genre_racing",
+    "genre_massively_multiplayer"
+  ],
+  "top_genres": [
+    "Indie",
+    "Action",
+    "Adventure",
+    "Casual",
+    "RPG",
+    "Simulation",
+    "Strategy",
+    "Free to Play",
+    "Early Access",
+    "Sports",
+    "Racing",
+    "Massively Multiplayer"
+  ],
+  "metrics": {
+    "accuracy": 0.6865,
+    "precision": 0.7316,
+    "recall": 0.697,
+    "f1_score": 0.7139,
+    "roc_auc": 0.7498,
+    "pr_auc": 0.7797,
+    "cv_roc_auc": 0.735
+  },
+  "all_models_comparison": [
+    {
+      "Model": "XGBoost",
+      "Accuracy": 0.6865,
+      "Precision": 0.7316,
+      "Recall": 0.697,
+      "F1-Score": 0.7139,
+      "Test ROC-AUC": 0.7498,
+      "PR-AUC": 0.7797,
+      "5-Fold CV ROC-AUC": 0.735
+    },
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.6845,
+      "Precision": 0.7163,
+      "Recall": 0.7247,
+      "F1-Score": 0.7205,
+      "Test ROC-AUC": 0.7483,
+      "PR-AUC": 0.7791,
+      "5-Fold CV ROC-AUC": 0.7332
+    },
+    {
+      "Model": "LightGBM",
+      "Accuracy": 0.679,
+      "Precision": 0.727,
+      "Recall": 0.6853,
+      "F1-Score": 0.7055,
+      "Test ROC-AUC": 0.7472,
+      "PR-AUC": 0.7751,
+      "5-Fold CV ROC-AUC": 0.7332
+    },
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.6531,
+      "Precision": 0.7044,
+      "Recall": 0.6577,
+      "F1-Score": 0.6802,
+      "Test ROC-AUC": 0.7067,
+      "PR-AUC": 0.7478,
+      "5-Fold CV ROC-AUC": 0.6972
+    }
+  ],
+  "top_features": [
+    {
+      "Feature": "genre_massively_multiplayer",
+      "Importance": 0.0970873311161995
+    },
+    {
+      "Feature": "has_steam_cloud",
+      "Importance": 0.07449810951948166
+    },
+    {
+      "Feature": "is_multiplayer",
+      "Importance": 0.045336414128541946
+    },
+    {
+      "Feature": "num_platforms",
+      "Importance": 0.04522084817290306
+    },
+    {
+      "Feature": "release_year",
+      "Importance": 0.040316127240657806
+    },
+    {
+      "Feature": "genre_simulation",
+      "Importance": 0.032235901802778244
+    },
+    {
+      "Feature": "has_full_audio",
+      "Importance": 0.029129019007086754
+    },
+    {
+      "Feature": "genre_strategy",
+      "Importance": 0.02887597866356373
+    },
+    {
+      "Feature": "genre_casual",
+      "Importance": 0.027669401839375496
+    },
+    {
+      "Feature": "has_controller",
+      "Importance": 0.025907618924975395
+    },
+    {
+      "Feature": "mac",
+      "Importance": 0.025074148550629616
+    },
+    {
+      "Feature": "genre_early_access",
+      "Importance": 0.024639025330543518
+    },
+    {
+      "Feature": "has_dlc",
+      "Importance": 0.02385426126420498
+    },
+    {
+      "Feature": "genre_action",
+      "Importance": 0.023716885596513748
+    },
+    {
+      "Feature": "genre_rpg",
+      "Importance": 0.022556936368346214
+    }
+  ],
+  "dataset_rows": 27383,
+  "overall_very_positive_rate": 0.5612
+}
