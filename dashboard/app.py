@@ -13,186 +13,458 @@ from sklearn.ensemble import RandomForestClassifier
 # Page Configuration
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Steam Games Analytics (THB) & AI Predictor",
-    page_icon="🎮",
+    page_title="steam-game-analytics · Steam Market Analytics & AI Predictor",
+    page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # ---------------------------------------------------------------------------
-# Modern Thai UI Styling (Prompt Font + Teal Theme + Card Shadows)
+# GitHub Design System Tokens (github.design.md)
+# - Dual Canvas: #000000 (bands) / #0d1117 (canvas) / #010409 (inset sidebar)
+# - Surface Ladder: #151a22 -> #24292f -> #2e374a (zero box-shadows)
+# - Single Link Voltage: #8dd6ff (arctic blue) + #4493f8 (product accent)
+# - Two Greens, Two Jobs: #5fed83 (accent dot/glow) vs #08872b (CTA button)
+# - Typography: Mona Sans variable (weights 425-480) + Noto Sans Thai + ui-monospace
+# - Three-Tier Radius: 60px pill switcher / 16px cards / 8px buttons
 # ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wght@0,200..900;1,200..900&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap');
 
-    html, body, [class*="css"], .stApp {
-        font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif !important;
-        background-color: #f6faf9;
-        color: #102a27;
+    :root {
+        --gh-canvas: #0d1117;
+        --gh-canvas-pure: #000000;
+        --gh-canvas-inset: #010409;
+        --gh-surface-1: #151a22;
+        --gh-surface-2: #24292f;
+        --gh-surface-3: #2e374a;
+        --gh-ink: #ffffff;
+        --gh-ink-default: #f0f6fc;
+        --gh-ink-muted: #9198a1;
+        --gh-ink-subtle: #a4aea6;
+        --gh-hairline: #484f58;
+        --gh-link-blue: #8dd6ff;
+        --gh-link-accent: #4493f8;
+        --gh-accent-green: #5fed83;
+        --gh-success-emphasis: #08872b;
+        --gh-danger-red: #ff7b72;
+        --gh-font-sans: 'Mona Sans', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --gh-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
     }
 
-    /* Fix top clipping & center wide container cleanly */
+    html, body, .stApp, [data-testid="stAppViewContainer"] {
+        background-color: var(--gh-canvas) !important;
+        color: var(--gh-ink-default) !important;
+        font-family: var(--gh-font-sans) !important;
+    }
+
+    /* Streamlit top header bar blended to pure black band */
+    header[data-testid="stHeader"] {
+        background-color: var(--gh-canvas-pure) !important;
+        border-bottom: 1px solid var(--gh-surface-2);
+    }
+
     .block-container {
-        padding-top: 2.4rem !important;
-        padding-bottom: 2.5rem !important;
-        max-width: 1400px;
+        padding-top: 2.2rem !important;
+        padding-bottom: 0 !important;
+        max-width: 1380px;
     }
 
-    /* Sidebar polish */
+    /* Sidebar — canvas-inset (#010409) */
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #ffffff 0%, #eef7f5 100%);
-        border-right: 1px solid #d7eae6;
+        background-color: var(--gh-canvas-inset) !important;
+        border-right: 1px solid var(--gh-surface-2) !important;
     }
-    section[data-testid="stSidebar"] .stSlider [data-baseweb="slider"] div[role="slider"] {
-        background-color: #1f6f78 !important;
-        border-color: #1f6f78 !important;
+    section[data-testid="stSidebar"] * {
+        color: var(--gh-ink-default);
+        font-family: var(--gh-font-sans) !important;
+    }
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3 {
+        font-weight: 480 !important;
+        font-size: 0.95rem !important;
+        letter-spacing: 0.01em;
+        color: var(--gh-ink) !important;
     }
 
-    /* Hero Header Banner */
-    .hero-banner {
-        background: linear-gradient(135deg, #0d3b35 0%, #1a666f 55%, #2a9d8f 100%);
-        padding: 1.7rem 2rem;
-        border-radius: 16px;
-        color: #ffffff;
-        box-shadow: 0 10px 26px rgba(15, 61, 54, 0.16);
-        margin-bottom: 1.25rem;
-        position: relative;
-        overflow: hidden;
+    /* Inputs & controls dark surface overrides */
+    .stNumberInput input,
+    .stTextInput input,
+    .stSelectbox div[data-baseweb="select"] > div,
+    .stMultiSelect div[data-baseweb="select"] > div {
+        background-color: var(--gh-surface-1) !important;
+        border: 1px solid var(--gh-hairline) !important;
+        border-radius: 8px !important;
+        color: var(--gh-ink-default) !important;
     }
-    .hero-banner h1 {
+    .stNumberInput button {
+        background-color: var(--gh-surface-2) !important;
+        border-color: var(--gh-hairline) !important;
+        color: var(--gh-ink-default) !important;
+    }
+
+    /* Slider & radio accent — link-accent (#4493f8) instead of Streamlit default red */
+    div[data-baseweb="slider"] div[role="slider"] {
+        background-color: var(--gh-link-blue) !important;
+        border: 2px solid var(--gh-canvas-pure) !important;
+    }
+    div[data-baseweb="slider"] > div > div > div {
+        background-color: var(--gh-link-accent) !important;
+    }
+    div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {
+        font-size: 0.88rem !important;
+        color: var(--gh-ink-default) !important;
+    }
+
+    /* Top Dual-Canvas Band (#000000 canvas-pure, 0px radius) */
+    .gh-top-band {
+        background-color: var(--gh-canvas-pure);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 0px;
+        padding: 1.75rem 2rem 1.65rem 2rem;
+        margin: 0 -0.25rem 1.5rem -0.25rem;
+    }
+    .gh-breadcrumb {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid var(--gh-surface-2);
+    }
+    .gh-repo-path {
+        font-family: var(--gh-font-mono);
+        font-size: 0.82rem;
+        color: var(--gh-ink-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .gh-repo-path a {
+        color: var(--gh-link-blue) !important;
+        text-decoration: none;
+    }
+    .gh-repo-path a:hover {
+        text-decoration: underline;
+    }
+    .gh-accent-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background-color: var(--gh-accent-green);
+    }
+    .gh-nav-links {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.1rem;
+        font-size: 0.82rem;
+        font-family: var(--gh-font-mono);
+    }
+    .gh-nav-links a {
+        color: var(--gh-link-blue) !important;
+        text-decoration: none;
+    }
+    .gh-nav-links a:hover {
+        text-decoration: underline;
+    }
+    .gh-hero-title {
         margin: 0;
-        font-size: 1.85rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        color: #ffffff !important;
-        line-height: 1.3;
+        font-family: var(--gh-font-sans);
+        font-size: 2.05rem;
+        font-weight: 425 !important;
+        line-height: 1.18;
+        letter-spacing: -0.03em;
+        color: var(--gh-ink);
     }
-    .hero-banner p {
-        margin: 0.45rem 0 0.85rem 0;
+    .gh-hero-sub {
+        margin: 0.55rem 0 1.05rem 0;
         font-size: 0.96rem;
-        color: rgba(255, 255, 255, 0.92);
-        font-weight: 300;
+        font-weight: 400;
+        line-height: 1.5;
+        color: var(--gh-ink-subtle);
+        max-width: 820px;
     }
-    .hero-badges {
+    .gh-meta-strip {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.6rem;
+        align-items: center;
     }
-    .hero-badge {
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        backdrop-filter: blur(6px);
-        color: #ffffff;
-        padding: 0.28rem 0.78rem;
-        border-radius: 999px;
-        font-size: 0.8rem;
-        font-weight: 500;
+    .gh-meta-pill {
+        font-family: var(--gh-font-mono);
+        font-size: 0.78rem;
+        color: var(--gh-link-blue);
+        background-color: var(--gh-canvas);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 60px;
+        padding: 0.25rem 0.75rem;
+    }
+    .gh-meta-pill.stroke-blue {
+        border-color: rgba(141, 214, 255, 0.45);
     }
 
-    /* Segmented Pill Tabs (override default red underline) */
+    /* Pill Segmented Switcher — 60px radius dominant (github.design.md) */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 0.5rem;
-        background-color: #e9f4f2;
-        padding: 0.35rem;
-        border-radius: 12px;
-        margin-bottom: 1rem;
+        display: inline-flex;
+        gap: 4px;
+        background-color: var(--gh-surface-1) !important;
+        border: 1px solid var(--gh-surface-2) !important;
+        padding: 4px !important;
+        border-radius: 60px !important;
+        margin-bottom: 1.25rem !important;
     }
     .stTabs [data-baseweb="tab"] {
-        border-radius: 9px !important;
-        padding: 0.55rem 1.05rem !important;
+        border-radius: 60px !important;
+        padding: 0.48rem 1.15rem !important;
+        height: 40px !important;
+        font-family: var(--gh-font-sans) !important;
+        font-size: 0.92rem !important;
         font-weight: 500 !important;
-        color: #1f4f4a !important;
+        color: var(--gh-ink-muted) !important;
+        background-color: transparent !important;
         border: none !important;
     }
-    .stTabs [aria-selected="true"] {
-        background-color: #1f6f78 !important;
-        color: #ffffff !important;
-        box-shadow: 0 3px 10px rgba(31, 111, 120, 0.25);
+    .stTabs [data-baseweb="tab"]:hover {
+        color: var(--gh-ink-default) !important;
     }
-    .stTabs [data-baseweb="tab-highlight"] {
+    .stTabs [aria-selected="true"] {
+        background-color: var(--gh-surface-2) !important;
+        color: var(--gh-ink) !important;
+        border: 1px solid var(--gh-hairline) !important;
+    }
+    .stTabs [data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"] {
         display: none !important;
     }
 
-    /* Storytelling Strip */
-    .story-banner {
-        background: #ffffff;
-        border: 1px solid #d5ebe7;
-        border-left: 5px solid #1f6f78;
-        padding: 0.95rem 1.25rem;
-        border-radius: 12px;
-        margin-bottom: 1.1rem;
-        box-shadow: 0 2px 10px rgba(16, 42, 39, 0.04);
-        font-size: 0.92rem;
-        line-height: 1.6;
+    /* Section Headings — Mona Sans weight 460-480 (never bold 700) */
+    h2, .stSubheader, div[data-testid="stHeadingWithActionElements"] h2,
+    div[data-testid="stHeadingWithActionElements"] h3 {
+        font-family: var(--gh-font-sans) !important;
+        font-weight: 460 !important;
+        color: var(--gh-ink) !important;
+        letter-spacing: -0.01em !important;
     }
-    .story-tag {
-        display: inline-block;
-        background: #e6f5f2;
-        color: #165a54;
-        font-weight: 600;
-        padding: 0.08rem 0.48rem;
+    div[data-testid="stHeadingWithActionElements"] h3 {
+        font-size: 1.18rem !important;
+        font-weight: 480 !important;
+    }
+
+    /* Narrative Flow Panel (surface-1, 16px radius, 1px hairline, zero shadow) */
+    .gh-story-panel {
+        background-color: var(--gh-surface-1);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 16px;
+        padding: 1rem 1.35rem;
+        margin-bottom: 1.2rem;
+        font-size: 0.9rem;
+        line-height: 1.65;
+        color: var(--gh-ink-default);
+    }
+    .gh-code-tag {
+        font-family: var(--gh-font-mono);
+        font-size: 0.76rem;
+        color: var(--gh-link-blue);
+        background-color: var(--gh-canvas);
+        border: 1px solid var(--gh-surface-2);
         border-radius: 6px;
-        font-size: 0.82rem;
+        padding: 0.1rem 0.45rem;
+        margin-right: 0.25rem;
     }
 
-    /* Metric KPI Cards */
+    /* KPI Metric Cards — surface-1 (#151a22), 16px radius, 1px border, ZERO box-shadow */
     div[data-testid="stMetric"] {
-        background: #ffffff;
-        border: 1px solid #dceee9;
-        border-top: 4px solid #2a9d8f;
-        padding: 1rem 1.2rem;
-        border-radius: 14px;
-        box-shadow: 0 4px 14px rgba(16, 42, 39, 0.05);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        background-color: var(--gh-surface-1) !important;
+        border: 1px solid var(--gh-surface-2) !important;
+        border-radius: 16px !important;
+        padding: 1.15rem 1.3rem !important;
+        box-shadow: none !important;
     }
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(16, 42, 39, 0.09);
+    div[data-testid="stMetricLabel"] p {
+        color: var(--gh-ink-muted) !important;
+        font-size: 0.84rem !important;
+        font-weight: 400 !important;
     }
-    div[data-testid="stMetricLabel"] {
-        color: #476b66 !important;
+    div[data-testid="stMetricValue"] div {
+        color: var(--gh-ink) !important;
+        font-weight: 480 !important;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+    }
+    div[data-testid="stMetricDelta"] {
+        font-family: var(--gh-font-mono) !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* Chart Container Styling — code-tab-panel (#151a22, 16px radius, 1px #24292f) */
+    .gh-panel-label {
+        font-family: var(--gh-font-mono);
+        font-size: 0.76rem;
+        color: var(--gh-ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.2rem;
+    }
+    div[data-testid="stPlotlyChart"] {
+        background-color: var(--gh-surface-1);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 16px;
+        padding: 0.5rem 0.5rem 0.25rem 0.5rem;
+        overflow: hidden;
+    }
+
+    /* Form Panel */
+    div[data-testid="stForm"] {
+        background-color: var(--gh-surface-1) !important;
+        border: 1px solid var(--gh-surface-2) !important;
+        border-radius: 16px !important;
+        padding: 1.25rem 1.35rem !important;
+    }
+
+    /* Primary CTA Button — success-emphasis (#08872b), 8px radius (Two Greens, Two Jobs) */
+    button[kind="primary"],
+    .stDownloadButton button {
+        background-color: var(--gh-success-emphasis) !important;
+        color: var(--gh-ink) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        border-radius: 8px !important;
+        font-family: var(--gh-font-sans) !important;
         font-weight: 500 !important;
-        font-size: 0.88rem !important;
+        font-size: 0.94rem !important;
+        padding: 0.55rem 1.15rem !important;
+        box-shadow: none !important;
     }
-    div[data-testid="stMetricValue"] {
-        color: #0f3d36 !important;
-        font-weight: 700 !important;
-    }
-
-    /* Primary Button Teal Override */
-    button[kind="primary"] {
-        background: linear-gradient(135deg, #1f6f78 0%, #2a9d8f 100%) !important;
-        border: none !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
-        padding: 0.6rem 1.2rem !important;
-        box-shadow: 0 4px 12px rgba(31, 111, 120, 0.25);
-    }
-    button[kind="primary"]:hover {
-        filter: brightness(1.06);
+    button[kind="primary"]:hover,
+    .stDownloadButton button:hover {
+        background-color: #0a9e33 !important;
+        border-color: rgba(255, 255, 255, 0.28) !important;
     }
 
-    /* Author Badge in Sidebar */
-    .author-card {
-        background: #ffffff;
-        border: 1px solid #d5ebe7;
-        border-radius: 12px;
-        padding: 0.85rem 0.95rem;
+    /* Copilot Single Atmospheric Glow — STRICTLY scoped to AI Predictor Result Panel */
+    .gh-copilot-glow {
+        background:
+            radial-gradient(120% 90% at 50% 0%, rgba(147, 80, 255, 0.24) 0%, rgba(80, 73, 194, 0.14) 40%, rgba(14, 10, 162, 0.05) 72%, rgba(21, 26, 34, 1) 100%),
+            var(--gh-surface-1);
+        border: 1px solid rgba(120, 115, 203, 0.45);
+        border-radius: 16px;
+        padding: 1.25rem 1.35rem;
+        margin-bottom: 1rem;
+    }
+    .gh-copilot-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid rgba(120, 115, 203, 0.25);
+    }
+    .gh-copilot-title {
+        font-family: var(--gh-font-mono);
         font-size: 0.8rem;
-        color: #2c4a46;
-        line-height: 1.55;
+        color: #e6b7fe;
+        letter-spacing: 0.04em;
+    }
+    .gh-copilot-price {
+        font-family: var(--gh-font-mono);
+        font-size: 0.82rem;
+        color: var(--gh-link-blue);
+    }
+    .gh-verdict-pass {
+        border: 1px solid rgba(95, 237, 131, 0.4);
+        background-color: rgba(8, 135, 43, 0.16);
+        color: #f0f6fc;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
         margin-top: 0.5rem;
     }
-    .author-card strong {
-        color: #0f3d36;
+    .gh-verdict-warn {
+        border: 1px solid rgba(255, 123, 114, 0.45);
+        background-color: rgba(255, 123, 114, 0.12);
+        color: #f0f6fc;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+    }
+    .gh-tips-box {
+        background-color: var(--gh-surface-1);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 16px;
+        padding: 1rem 1.25rem;
+        margin-top: 0.85rem;
+        font-size: 0.88rem;
+        color: var(--gh-ink-default);
+        line-height: 1.6;
+    }
+    .gh-tips-box ul {
+        margin: 0.45rem 0 0 1.1rem;
+        padding: 0;
+    }
+    .gh-tips-box li {
+        margin-bottom: 0.3rem;
+        color: var(--gh-ink-subtle);
+    }
+    .gh-tips-box strong {
+        color: var(--gh-ink-default);
+        font-weight: 500;
+    }
+
+    /* Sidebar metadata panel */
+    .gh-sidebar-meta {
+        background-color: var(--gh-surface-1);
+        border: 1px solid var(--gh-surface-2);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        font-size: 0.78rem;
+        color: var(--gh-ink-muted);
+        line-height: 1.6;
+        margin-top: 0.75rem;
+    }
+    .gh-sidebar-meta code {
+        font-family: var(--gh-font-mono);
+        color: var(--gh-link-blue);
+        background: var(--gh-canvas);
+        padding: 0.08rem 0.35rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+    }
+
+    /* Footer Band (#000000 canvas-pure, 0px radius) */
+    .gh-footer-band {
+        background-color: var(--gh-canvas-pure);
+        border-top: 1px solid var(--gh-surface-2);
+        padding: 1.75rem 2rem;
+        margin: 2.5rem -0.25rem 0 -0.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.8rem;
+        color: var(--gh-ink-muted);
+    }
+    .gh-footer-band a {
+        color: var(--gh-link-blue) !important;
+        text-decoration: none;
+        font-family: var(--gh-font-mono);
+    }
+    .gh-footer-band a:hover {
+        text-decoration: underline;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+# ---------------------------------------------------------------------------
+# Constants & Paths
+# ---------------------------------------------------------------------------
 TOP_GENRES = [
     "Indie",
     "Action",
@@ -257,7 +529,24 @@ META_CANDIDATES = [
     Path("model_metadata.json"),
 ]
 
-PLOT_FONT = dict(family="Prompt, sans-serif", color="#102a27")
+# Shared Dark Native Plotly Layout Tokens
+GH_PLOT_LAYOUT = dict(
+    font=dict(family="Mona Sans, Noto Sans Thai, sans-serif", color="#f0f6fc", size=12),
+    paper_bgcolor="#151a22",
+    plot_bgcolor="#151a22",
+    hoverlabel=dict(
+        bgcolor="#010409",
+        bordercolor="#484f58",
+        font=dict(family="ui-monospace, Noto Sans Thai, monospace", color="#f0f6fc", size=12),
+    ),
+)
+
+GH_AXIS_STYLE = dict(
+    gridcolor="#24292f",
+    zerolinecolor="#484f58",
+    tickfont=dict(color="#9198a1", size=11),
+    title_font=dict(color="#a4aea6", size=12),
+)
 
 
 def find_existing_path(candidates):
@@ -324,13 +613,11 @@ data_path = find_existing_path(DATA_CANDIDATES)
 model_path = find_existing_path(MODEL_CANDIDATES)
 meta_path = find_existing_path(META_CANDIDATES)
 
-st.sidebar.markdown("## ⚙️ ตัวกรองและตั้งค่า")
+st.sidebar.markdown("### ตัวกรองและการตั้งค่า")
 
 if data_path is None:
-    st.warning(
-        "ยังไม่พบไฟล์ `data/steam_games_cleaned.csv` ในโปรเจกต์ กรุณาอัปโหลดไฟล์ด้านล่างเพื่อเริ่มใช้งานแดชบอร์ด"
-    )
-    uploaded_csv = st.file_uploader("อัปโหลดไฟล์ steam_games_cleaned.csv", type=["csv"])
+    st.warning("ไม่พบไฟล์ data/steam_games_cleaned.csv กรุณาอัปโหลดไฟล์เพื่อเริ่มใช้งาน")
+    uploaded_csv = st.file_uploader("อัปโหลด steam_games_cleaned.csv", type=["csv"])
     if uploaded_csv is None:
         st.stop()
     df = load_cleaned_data(uploaded_csv)
@@ -349,15 +636,15 @@ else:
     model_name = "Random Forest (Fallback)"
 
 # ---------------------------------------------------------------------------
-# Sidebar Controls (Currency in THB + Filters)
+# Sidebar Controls (THB Currency + Filters)
 # ---------------------------------------------------------------------------
 fx_rate = st.sidebar.number_input(
-    "💱 อัตราแลกเปลี่ยน (บาท / 1 USD)",
+    "อัตราแลกเปลี่ยน (บาท / 1 USD)",
     min_value=25.0,
     max_value=45.0,
     value=34.0,
     step=0.5,
-    help="ใช้แปลงราคาจาก USD ในชุดข้อมูล Steam เป็นเงินบาทไทย (THB)",
+    help="แปลงราคาเกมจาก USD ในชุดข้อมูล Steam เป็นบาทไทย (THB)",
 )
 
 df = df.copy()
@@ -369,7 +656,7 @@ st.sidebar.markdown("---")
 
 min_yr, max_yr = int(df["release_year"].min()), int(df["release_year"].max())
 year_range = st.sidebar.slider(
-    "📅 ช่วงปีที่วางจำหน่าย",
+    "ช่วงปีที่วางจำหน่าย",
     min_value=min_yr,
     max_value=max_yr,
     value=(min_yr, max_yr),
@@ -377,7 +664,7 @@ year_range = st.sidebar.slider(
 
 max_price_thb = int(np.ceil(df["price_thb"].max() / 100.0) * 100)
 price_range_thb = st.sidebar.slider(
-    "💰 ช่วงราคาเกม (บาท - THB)",
+    "ช่วงราคาเกม (THB)",
     min_value=0,
     max_value=max_price_thb,
     value=(0, max_price_thb),
@@ -386,20 +673,20 @@ price_range_thb = st.sidebar.slider(
 )
 
 selected_genres = st.sidebar.multiselect(
-    "🕹️ แนวเกม (Genres)",
+    "แนวเกม (Genres)",
     options=TOP_GENRES,
     default=[],
-    placeholder="ทุกแนวเกม (เลือกเพื่อกรอง)",
+    placeholder="ทุกแนวเกม",
 )
 
 platform_filter = st.sidebar.radio(
-    "💻 ระบบปฏิบัติการที่รองรับ",
+    "ระบบปฏิบัติการที่รองรับ",
     options=["ทั้งหมด", "รองรับ Mac", "รองรับ Linux", "รองรับครบ 3 ระบบ (Win/Mac/Linux)"],
     index=0,
 )
 
 price_type_filter = st.sidebar.radio(
-    "🏷️ รูปแบบราคา",
+    "รูปแบบราคา",
     options=["ทั้งหมด", "เกมเสียเงิน (Paid)", "เกมฟรี (Free-to-Play)"],
     index=0,
 )
@@ -434,36 +721,61 @@ elif price_type_filter == "เกมฟรี (Free-to-Play)":
 
 st.sidebar.markdown(
     f"""
-    <div class="author-card">
-        <strong>📌 สถานะข้อมูล</strong><br>
-        แสดงผล <strong>{len(filtered):,}</strong> เกม จากทั้งหมด <strong>{len(df):,}</strong> เกม<br>
-        อัตราแลกเปลี่ยน: <strong>1 USD = ฿{fx_rate:.2f}</strong><br><br>
-        <strong>👨‍💻 ผู้จัดทำ</strong><br>
-        นายวงศ์รพี ศิริวารินทร์ (056860405034-0)<br>
-        วิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มทร.พระนคร (RMUTP)
+    <div class="gh-sidebar-meta">
+        <div><span class="gh-accent-dot"></span>&nbsp; <strong>Dataset Status</strong></div>
+        แสดงผล <code>{len(filtered):,}</code> / <code>{len(df):,}</code> เกม<br>
+        FX Rate: <code>1 USD = ฿{fx_rate:.2f}</code><br>
+        Model: <code>{model_name}</code>
+        <hr style="border-color:#24292f; margin:0.6rem 0;">
+        <strong>ผู้จัดทำ</strong><br>
+        นายวงศ์รพี ศิริวารินทร์<br>
+        <code>056860405034-0</code> · วิศวกรรมคอมพิวเตอร์<br>
+        คณะวิศวกรรมศาสตร์ มทร.พระนคร (RMUTP)
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
-# Hero Banner
+# Top Pure-Black Header Band (#000000 canvas-pure, 0px radius)
 # ---------------------------------------------------------------------------
-roc_badge = (
+roc_str = (
     f"ROC-AUC {metadata['metrics']['roc_auc']:.3f}"
     if metadata and "metrics" in metadata and "roc_auc" in metadata["metrics"]
-    else "AI Classification"
+    else "Classification"
 )
+pr_str = (
+    f"PR-AUC {metadata['metrics']['pr_auc']:.3f}"
+    if metadata and "metrics" in metadata and "pr_auc" in metadata["metrics"]
+    else ""
+)
+model_pill = f"{model_name} · {roc_str}" + (f" · {pr_str}" if pr_str else "")
+
 st.markdown(
     f"""
-    <div class="hero-banner">
-        <h1>🎮 Steam Games Market Analytics &amp; AI Success Predictor</h1>
-        <p>แดชบอร์ดวิเคราะห์ตลาดเกมบน Steam และระบบทำนายโอกาสได้รีวิวระดับ Very Positive (&ge; 80%) แสดงผลในสกุลเงินบาทไทย (THB)</p>
-        <div class="hero-badges">
-            <span class="hero-badge">📦 {len(df):,} เกม (2015–2025)</span>
-            <span class="hero-badge">💱 ค่าเงินบาทไทย (฿{fx_rate:.0f}/USD)</span>
-            <span class="hero-badge">🤖 โมเดล {model_name} ({roc_badge})</span>
-            <span class="hero-badge">🎓 Mini Project 1 • RMUTP</span>
+    <div class="gh-top-band">
+        <div class="gh-breadcrumb">
+            <div class="gh-repo-path">
+                <span class="gh-accent-dot"></span>
+                <span>wongrapee-s-hash</span> /
+                <a href="https://github.com/wongrapee-s-hash/steam-game-analytics" target="_blank">steam-game-analytics</a>
+                <span>· Mini Project 1</span>
+            </div>
+            <div class="gh-nav-links">
+                <a href="https://huggingface.co/datasets/FronkonGames/steam-games-dataset" target="_blank">Dataset</a>
+                <a href="https://github.com/wongrapee-s-hash/steam-game-analytics" target="_blank">Source</a>
+            </div>
+        </div>
+        <h1 class="gh-hero-title">Steam Games Market Analytics &amp; Player Satisfaction Predictor</h1>
+        <p class="gh-hero-sub">
+            ระบบวิเคราะห์ตลาดเกมบนแพลตฟอร์ม Steam และแบบจำลองจำแนกแนวโน้มรีวิวระดับ Very Positive (&ge; 80%)
+            แสดงผลในสกุลเงินบาทไทย (THB) จากข้อมูลจริงปี 2015–2025
+        </p>
+        <div class="gh-meta-strip">
+            <span class="gh-meta-pill stroke-blue">{len(df):,} games · 39 pre-launch features</span>
+            <span class="gh-meta-pill">THB (฿{fx_rate:.2f}/USD)</span>
+            <span class="gh-meta-pill">{model_pill}</span>
+            <span class="gh-meta-pill">RMUTP · 2569-2 คคพ.68-1</span>
         </div>
     </div>
     """,
@@ -475,14 +787,14 @@ if len(filtered) == 0:
     st.stop()
 
 # ---------------------------------------------------------------------------
-# Tabs
+# Segmented Pill Navigation (60px pill radius, zero emojis)
 # ---------------------------------------------------------------------------
 tab1, tab2, tab3, tab4 = st.tabs(
     [
-        "📊 ภาพรวมตลาด (Market Overview)",
-        "🎯 กลยุทธ์แนวเกมและฟีเจอร์",
-        "🤖 ทำนายความสำเร็จเกมด้วย AI",
-        "🔎 ค้นหาและดาวน์โหลดข้อมูล",
+        "ภาพรวมตลาด",
+        "กลยุทธ์แนวเกมและฟีเจอร์",
+        "AI Predictor",
+        "สำรวจข้อมูล",
     ]
 )
 
@@ -502,36 +814,37 @@ with tab1:
 
     st.markdown(
         f"""
-        <div class="story-banner">
-            <span class="story-tag">DATA</span> วิเคราะห์ข้อมูล <strong>{len(filtered):,} เกม</strong> &nbsp;&rarr;&nbsp;
-            <span class="story-tag">INFORMATION</span> อัตรา Very Positive เฉลี่ย <strong>{vp_pct:.1f}%</strong> | ราคามัธยฐาน <strong>฿{median_price_thb:,.0f}</strong> &nbsp;&rarr;&nbsp;
-            <span class="story-tag">INSIGHT</span> ช่วงราคา <strong>{best_tier_label}</strong> ทำผลงานดีที่สุดที่ <strong>{best_tier_val:.1f}%</strong> &nbsp;&rarr;&nbsp;
-            <span class="story-tag">DECISION</span> ทดลองปรับสเปกและราคาเกมในแท็บ <em>ทำนายความสำเร็จเกมด้วย AI</em>
+        <div class="gh-story-panel">
+            <span class="gh-code-tag">DATA</span> วิเคราะห์ข้อมูล <strong>{len(filtered):,} เกม</strong> &nbsp;&rarr;&nbsp;
+            <span class="gh-code-tag">INFORMATION</span> อัตรา Very Positive เฉลี่ย <strong>{vp_pct:.1f}%</strong> · ราคามัธยฐาน <strong>฿{median_price_thb:,.0f}</strong> &nbsp;&rarr;&nbsp;
+            <span class="gh-code-tag">INSIGHT</span> ช่วงราคา <strong>{best_tier_label}</strong> ทำคะแนนดีที่สุดที่ <strong>{best_tier_val:.1f}%</strong> &nbsp;&rarr;&nbsp;
+            <span class="gh-code-tag">DECISION</span> จำลองราคาและฟีเจอร์เกมก่อนเปิดตัวในแท็บ <code style="color:#8dd6ff;background:#0d1117;padding:1px 6px;border-radius:4px;">AI Predictor</code>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("🎮 จำนวนเกมในกลุ่มที่เลือก", f"{len(filtered):,} เกม")
+    k1.metric("จำนวนเกมในกลุ่มที่เลือก", f"{len(filtered):,}")
     k2.metric(
-        "⭐ อัตรา Very Positive (>=80%)",
+        "อัตรา Very Positive (>=80%)",
         f"{vp_pct:.1f}%",
-        delta=f"{vp_pct - overall_vp_pct:+.1f} pp เทียบตลาดรวม",
+        delta=f"{vp_pct - overall_vp_pct:+.1f} pp vs ตลาดรวม",
     )
     k3.metric(
-        "💰 ราคามัธยฐาน (Median Price)",
+        "ราคามัธยฐาน (THB)",
         f"฿{median_price_thb:,.0f}",
         delta=f"≈ ${median_price_usd:.2f} USD",
         delta_color="off",
     )
-    k4.metric("⏱️ เวลาเล่นมัธยฐาน", f"{median_play_hrs:.1f} ชม.")
+    k4.metric("เวลาเล่นมัธยฐาน", f"{median_play_hrs:.1f} ชม.")
 
-    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.9rem'></div>", unsafe_allow_html=True)
     c1, c2 = st.columns([1.35, 1])
 
     with c1:
-        st.subheader("📈 แนวโน้มการเปิดตัวเกมรายปี & อัตราความพึงพอใจ")
+        st.markdown('<div class="gh-panel-label">TREND · RELEASE VOLUME & SATISFACTION</div>', unsafe_allow_html=True)
+        st.subheader("แนวโน้มการเปิดตัวเกมรายปี และอัตราความพึงพอใจ")
         yearly = (
             filtered.groupby("release_year")
             .agg(
@@ -549,14 +862,15 @@ with tab1:
             x=yearly["release_year"],
             y=yearly["paid_games"],
             name="เกมเสียเงิน (Paid)",
-            marker_color="#1F6F78",
+            marker_color="#4493f8",
             hovertemplate="<b>ปี %{x}</b><br>เกมเสียเงิน: %{y:,} เกม<extra></extra>",
         )
         fig_trend.add_bar(
             x=yearly["release_year"],
             y=yearly["free_games"],
             name="เกมฟรี (Free-to-Play)",
-            marker_color="#93E4C1",
+            marker_color="#2e374a",
+            marker_line=dict(color="#484f58", width=1),
             hovertemplate="<b>ปี %{x}</b><br>เกมฟรี: %{y:,} เกม<extra></extra>",
         )
         fig_trend.add_trace(
@@ -566,30 +880,30 @@ with tab1:
                 name="อัตรา Very Positive (%)",
                 yaxis="y2",
                 mode="lines+markers",
-                line=dict(color="#E76F51", width=3),
-                marker=dict(size=8, line=dict(width=1.5, color="white")),
+                line=dict(color="#5fed83", width=2.5),
+                marker=dict(size=7, color="#5fed83", line=dict(width=1.5, color="#0d1117")),
                 hovertemplate="<b>ปี %{x}</b><br>Very Positive: %{y:.1f}%<extra></extra>",
             )
         )
         fig_trend.add_annotation(
             x=peak_yr["release_year"],
             y=peak_yr["total_games"],
-            text=f"สูงสุดปี {int(peak_yr['release_year'])} ({int(peak_yr['total_games']):,} เกม)",
+            text=f"Peak {int(peak_yr['release_year'])} ({int(peak_yr['total_games']):,})",
             showarrow=True,
             arrowhead=2,
+            arrowcolor="#8dd6ff",
             ax=-45,
-            ay=-35,
-            bgcolor="#FFF1F2",
-            bordercolor="#D62828",
-            font=dict(color="#D62828", size=11, family="Prompt, sans-serif"),
+            ay=-32,
+            bgcolor="#010409",
+            bordercolor="#8dd6ff",
+            borderwidth=1,
+            font=dict(color="#8dd6ff", size=11, family="ui-monospace, monospace"),
         )
         fig_trend.update_layout(
+            **GH_PLOT_LAYOUT,
             barmode="stack",
-            font=PLOT_FONT,
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#F8FBFA",
-            xaxis=dict(dtick=1, title="ปีที่วางจำหน่าย"),
-            yaxis=dict(title="จำนวนเกม", showgrid=True, gridcolor="#E2EEEB"),
+            xaxis=dict(**GH_AXIS_STYLE, dtick=1, title="ปีที่วางจำหน่าย", showgrid=False),
+            yaxis=dict(**GH_AXIS_STYLE, title="จำนวนเกม"),
             yaxis2=dict(
                 title="Very Positive (%)",
                 overlaying="y",
@@ -597,15 +911,18 @@ with tab1:
                 range=[0, 100],
                 dtick=20,
                 showgrid=False,
+                tickfont=dict(color="#5fed83", size=11),
+                title_font=dict(color="#5fed83", size=11),
             ),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
-            height=430,
-            margin=dict(l=20, r=20, t=45, b=25),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color="#9198a1", size=11)),
+            height=420,
+            margin=dict(l=20, r=20, t=42, b=25),
         )
         st.plotly_chart(fig_trend, use_container_width=True)
 
     with c2:
-        st.subheader("🍩 สัดส่วนตลาดตามช่วงราคา (บาท)")
+        st.markdown('<div class="gh-panel-label">COMPOSITION · MARKET SHARE (THB)</div>', unsafe_allow_html=True)
+        st.subheader("สัดส่วนตลาดตามช่วงราคา (บาท)")
         comp_df = (
             filtered["price_tier_thb"].value_counts().reindex(TIER_ORDER_THB).dropna().reset_index()
         )
@@ -614,32 +931,34 @@ with tab1:
             comp_df,
             names="ช่วงราคา",
             values="จำนวนเกม",
-            hole=0.56,
-            color_discrete_sequence=["#93E4C1", "#4FBDBA", "#2A9D8F", "#1F6F78", "#0F3D36"],
+            hole=0.60,
+            color_discrete_sequence=["#2e374a", "#4493f8", "#8dd6ff", "#5fed83", "#7873cb"],
         )
         fig_donut.update_traces(
-            textposition="inside",
+            textposition="outside",
             textinfo="percent",
-            insidetextfont=dict(color="white", size=12, family="Prompt, sans-serif"),
+            marker=dict(line=dict(color="#151a22", width=2)),
+            textfont=dict(color="#f0f6fc", size=11, family="ui-monospace, monospace"),
             hovertemplate="<b>%{label}</b><br>จำนวนเกม: %{value:,} เกม<br>สัดส่วน: %{percent}<extra></extra>",
         )
         fig_donut.add_annotation(
-            text=f"<b>{len(filtered):,}</b><br>เกมทั้งหมด",
+            text=f"<b>{len(filtered):,}</b><br><span style='font-size:11px;color:#9198a1'>เกมทั้งหมด</span>",
             x=0.5,
             y=0.5,
-            font=dict(size=16, color="#0F3D36", family="Prompt, sans-serif"),
+            font=dict(size=18, color="#ffffff", family="Mona Sans, Noto Sans Thai, sans-serif"),
             showarrow=False,
         )
         fig_donut.update_layout(
-            font=PLOT_FONT,
-            paper_bgcolor="#FFFFFF",
-            legend=dict(orientation="h", yanchor="top", y=-0.05, xanchor="center", x=0.5),
-            height=430,
-            margin=dict(l=15, r=15, t=25, b=55),
+            **GH_PLOT_LAYOUT,
+            legend=dict(orientation="h", yanchor="top", y=-0.04, xanchor="center", x=0.5, font=dict(color="#9198a1", size=11)),
+            height=420,
+            margin=dict(l=15, r=15, t=20, b=60),
         )
         st.plotly_chart(fig_donut, use_container_width=True)
 
-    st.subheader("💵 เปรียบเทียบอัตรา Very Positive ตามช่วงราคา (บาท)")
+    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="gh-panel-label">COMPARISON · VERY POSITIVE RATE BY PRICE TIER</div>', unsafe_allow_html=True)
+    st.subheader("เปรียบเทียบอัตรา Very Positive แยกตามช่วงราคา (บาท)")
     tier_df = (
         filtered.groupby("price_tier_thb")
         .agg(
@@ -651,7 +970,7 @@ with tab1:
         .reset_index()
     )
     max_vp_tier = tier_df["vp_rate"].max() if len(tier_df) > 0 else 0
-    bar_colors = ["#E76F51" if v == max_vp_tier else "#1F6F78" for v in tier_df["vp_rate"]]
+    bar_colors = ["#5fed83" if v == max_vp_tier else "#4493f8" for v in tier_df["vp_rate"]]
 
     fig_tier = go.Figure(
         go.Bar(
@@ -660,6 +979,7 @@ with tab1:
             marker_color=bar_colors,
             text=tier_df["vp_rate"].map(lambda v: f"{v:.1f}%"),
             textposition="outside",
+            textfont=dict(color="#f0f6fc", family="ui-monospace, monospace", size=11),
             customdata=tier_df["game_count"],
             hovertemplate="<b>%{x}</b><br>Very Positive: %{y:.1f}%<br>จำนวนเกม: %{customdata:,} เกม<extra></extra>",
         )
@@ -667,25 +987,24 @@ with tab1:
     fig_tier.add_hline(
         y=vp_pct,
         line_dash="dash",
-        line_color="#D62828",
-        annotation_text=f"ค่าเฉลี่ยกลุ่มที่เลือก ({vp_pct:.1f}%)",
+        line_color="#ff7b72",
+        annotation_text=f"Avg {vp_pct:.1f}%",
         annotation_position="top right",
+        annotation_font=dict(color="#ff7b72", family="ui-monospace, monospace", size=11),
     )
     fig_tier.update_layout(
-        font=PLOT_FONT,
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#F8FBFA",
-        xaxis_title="ช่วงราคาเกม (บาท - THB)",
-        yaxis_title="อัตรา Very Positive (%)",
-        yaxis=dict(range=[0, 102], showgrid=True, gridcolor="#E2EEEB"),
-        height=370,
-        margin=dict(l=20, r=20, t=35, b=25),
+        **GH_PLOT_LAYOUT,
+        xaxis=dict(**GH_AXIS_STYLE, title="ช่วงราคาเกม (THB)", showgrid=False),
+        yaxis=dict(**GH_AXIS_STYLE, title="อัตรา Very Positive (%)", range=[0, 102]),
+        height=360,
+        margin=dict(l=20, r=20, t=30, b=25),
     )
     st.plotly_chart(fig_tier, use_container_width=True)
 
 # ===================== TAB 2: GENRE & FEATURE STRATEGY ======================
 with tab2:
-    st.subheader("🎯 Genre Opportunity Matrix: คู่แข่ง vs อัตราความพึงพอใจ (ราคาเฉลี่ยเป็นบาท)")
+    st.markdown('<div class="gh-panel-label">RELATIONSHIP · GENRE OPPORTUNITY MATRIX</div>', unsafe_allow_html=True)
+    st.subheader("Genre Opportunity Matrix: ปริมาณคู่แข่ง เทียบอัตราความพึงพอใจ")
     genre_rows = []
     for g in TOP_GENRES:
         col = "genre_" + g.lower().replace(" ", "_")
@@ -711,13 +1030,14 @@ with tab2:
             size="Median Owners",
             color="ราคามัธยฐาน (บาท)",
             text="Genre",
-            size_max=48,
-            color_continuous_scale="Tealgrn",
+            size_max=46,
+            color_continuous_scale=[[0.0, "#2e374a"], [0.5, "#4493f8"], [1.0, "#8dd6ff"]],
             labels={"Game Count": "จำนวนเกมในตลาด (คู่แข่ง)", "Very Positive Rate (%)": "อัตรา Very Positive (%)"},
         )
         fig_g.update_traces(
             textposition="top center",
-            marker=dict(line=dict(width=1.5, color="white")),
+            textfont=dict(color="#f0f6fc", size=11),
+            marker=dict(line=dict(width=1.2, color="#0d1117")),
             hovertemplate=(
                 "<b>%{text}</b><br>"
                 "จำนวนเกมในตลาด: %{x:,} เกม<br>"
@@ -728,35 +1048,43 @@ with tab2:
         fig_g.add_hline(
             y=vp_pct,
             line_dash="dash",
-            line_color="#E76F51",
-            annotation_text=f"ค่าเฉลี่ย ({vp_pct:.1f}%)",
+            line_color="#ff7b72",
+            annotation_text=f"Avg {vp_pct:.1f}%",
+            annotation_font=dict(color="#ff7b72", family="ui-monospace, monospace", size=11),
         )
         fig_g.add_annotation(
             x=best_g["Game Count"],
             y=best_g["Very Positive Rate (%)"],
-            text=f"แนวเกมคะแนนสูงสุด: {best_g['Genre']} ({best_g['Very Positive Rate (%)']:.1f}%)",
+            text=f"Top: {best_g['Genre']} ({best_g['Very Positive Rate (%)']:.1f}%)",
             showarrow=True,
             arrowhead=2,
-            ax=65,
-            ay=-35,
-            bgcolor="#FFF1F2",
-            bordercolor="#D62828",
-            font=dict(color="#D62828", size=11, family="Prompt, sans-serif"),
+            arrowcolor="#5fed83",
+            ax=55,
+            ay=-32,
+            bgcolor="#010409",
+            bordercolor="#5fed83",
+            borderwidth=1,
+            font=dict(color="#5fed83", size=11, family="ui-monospace, monospace"),
         )
         fig_g.update_layout(
-            font=PLOT_FONT,
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#F8FBFA",
-            height=480,
-            margin=dict(l=20, r=20, t=30, b=20),
+            **GH_PLOT_LAYOUT,
+            xaxis=dict(**GH_AXIS_STYLE),
+            yaxis=dict(**GH_AXIS_STYLE),
+            coloraxis_colorbar=dict(
+                title=dict(text="บาท", font=dict(color="#9198a1")),
+                tickfont=dict(color="#9198a1"),
+            ),
+            height=470,
+            margin=dict(l=20, r=20, t=25, b=20),
         )
         st.plotly_chart(fig_g, use_container_width=True)
 
-    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.8rem'></div>", unsafe_allow_html=True)
     f1, f2 = st.columns(2)
 
     with f1:
-        st.subheader("🚀 ผลกระทบของฟีเจอร์ Steam ต่ออัตรา Very Positive")
+        st.markdown('<div class="gh-panel-label">FEATURE IMPACT · PERCENTAGE POINT LIFT</div>', unsafe_allow_html=True)
+        st.subheader("ผลกระทบของฟีเจอร์ Steam ต่ออัตรา Very Positive")
         feature_map = {
             "Steam Cloud": "has_steam_cloud",
             "Achievements": "has_achievements",
@@ -780,7 +1108,7 @@ with tab2:
                     lift_rows.append({"Feature": label, "Lift (pp)": lift})
         if lift_rows:
             df_lift = pd.DataFrame(lift_rows).sort_values("Lift (pp)", ascending=True)
-            lift_colors = ["#2A9D8F" if x >= 0 else "#E76F51" for x in df_lift["Lift (pp)"]]
+            lift_colors = ["#5fed83" if x >= 0 else "#ff7b72" for x in df_lift["Lift (pp)"]]
             fig_lift = go.Figure(
                 go.Bar(
                     x=df_lift["Lift (pp)"],
@@ -789,22 +1117,23 @@ with tab2:
                     marker_color=lift_colors,
                     text=df_lift["Lift (pp)"].map(lambda x: f"{x:+.1f} pp"),
                     textposition="outside",
-                    hovertemplate="<b>%{y}</b><br>ผลกระทบ (Lift): %{x:+.2f} percentage points<extra></extra>",
+                    textfont=dict(color="#f0f6fc", family="ui-monospace, monospace", size=10.5),
+                    hovertemplate="<b>%{y}</b><br>Lift: %{x:+.2f} pp<extra></extra>",
                 )
             )
-            fig_lift.add_vline(x=0, line_color="#102a27", line_width=1.2)
+            fig_lift.add_vline(x=0, line_color="#484f58", line_width=1.2)
             fig_lift.update_layout(
-                font=PLOT_FONT,
-                paper_bgcolor="#FFFFFF",
-                plot_bgcolor="#F8FBFA",
-                xaxis_title="การเปลี่ยนแปลงของอัตรา Very Positive (percentage points)",
+                **GH_PLOT_LAYOUT,
+                xaxis=dict(**GH_AXIS_STYLE, title="Lift (percentage points)"),
+                yaxis=dict(**GH_AXIS_STYLE, showgrid=False),
                 height=420,
-                margin=dict(l=10, r=35, t=20, b=25),
+                margin=dict(l=10, r=45, t=15, b=25),
             )
             st.plotly_chart(fig_lift, use_container_width=True)
 
     with f2:
-        st.subheader("📦 การกระจายอัตรารีวิวและ Outliers แยกตามช่วงราคา (บาท)")
+        st.markdown('<div class="gh-panel-label">DISTRIBUTION · POSITIVE RATE & OUTLIERS</div>', unsafe_allow_html=True)
+        st.subheader("การกระจายอัตรารีวิวและ Outliers แยกตามช่วงราคา")
         box_df = filtered.copy()
         box_df["positive_pct"] = box_df["positive_rate"] * 100
         fig_box = px.box(
@@ -813,26 +1142,33 @@ with tab2:
             y="positive_pct",
             category_orders={"price_tier_thb": TIER_ORDER_THB},
             color="price_tier_thb",
-            color_discrete_sequence=["#93E4C1", "#4FBDBA", "#2A9D8F", "#1F6F78", "#0F3D36"],
+            color_discrete_sequence=["#2e374a", "#4493f8", "#8dd6ff", "#5fed83", "#7873cb"],
             labels={"price_tier_thb": "ช่วงราคา (บาท)", "positive_pct": "อัตรารีวิวเชิงบวก (%)"},
         )
-        fig_box.add_hline(y=80, line_dash="dash", line_color="#E76F51", annotation_text="เกณฑ์ 80%")
+        fig_box.add_hline(
+            y=80,
+            line_dash="dash",
+            line_color="#5fed83",
+            annotation_text="Threshold 80%",
+            annotation_font=dict(color="#5fed83", family="ui-monospace, monospace", size=11),
+        )
         fig_box.update_layout(
-            font=PLOT_FONT,
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#F8FBFA",
+            **GH_PLOT_LAYOUT,
+            xaxis=dict(**GH_AXIS_STYLE, showgrid=False),
+            yaxis=dict(**GH_AXIS_STYLE),
             showlegend=False,
             height=420,
-            margin=dict(l=10, r=20, t=20, b=25),
+            margin=dict(l=10, r=20, t=15, b=25),
         )
         st.plotly_chart(fig_box, use_container_width=True)
 
 # ======================== TAB 3: AI SUCCESS PREDICTOR =======================
 with tab3:
-    st.subheader(f"🤖 ระบบจำลองและทำนายโอกาสความสำเร็จของเกมใหม่ ({model_name})")
+    st.markdown('<div class="gh-panel-label">CLASSIFICATION INFERENCE · ZERO DATA LEAKAGE (39 PRE-LAUNCH FEATURES)</div>', unsafe_allow_html=True)
+    st.subheader(f"ระบบจำลองและทำนายโอกาสความสำเร็จของเกมใหม่ ({model_name})")
     st.caption(
-        f"ตั้งราคาเป็นเงินบาทไทย (฿ THB) และเลือกฟีเจอร์ที่วางแผนจะพัฒนา ระบบจะแปลงเป็นค่าอ้างอิง (฿{fx_rate:.2f}/USD) "
-        "และคำนวณความน่าจะเป็นที่จะได้รีวิวระดับ Very Positive (>= 80%) ด้วย 39 Features ปลอด Data Leakage"
+        f"กรอกราคาขายเป็นเงินบาทไทย (฿ THB) และเลือกคุณลักษณะก่อนเปิดตัว ระบบจะแปลงเป็น USD (฿{fx_rate:.2f}/USD) "
+        "เพื่อประเมินความน่าจะเป็นของระดับ Very Positive (>= 80%)"
     )
 
     left_col, right_col = st.columns([1.25, 1])
@@ -841,32 +1177,32 @@ with tab3:
         with st.form("game_predictor_form"):
             p_col1, p_col2, p_col3 = st.columns(3)
             in_price_thb = p_col1.number_input(
-                "💰 ราคาขายที่วางแผน (บาท)",
+                "ราคาขายที่วางแผน (บาท)",
                 min_value=0,
                 max_value=5000,
                 value=399,
                 step=50,
             )
-            in_year = p_col2.number_input("📅 ปีที่วางจำหน่าย", min_value=2015, max_value=2027, value=2025, step=1)
-            in_month = p_col3.selectbox("🗓️ เดือนที่วางจำหน่าย", options=list(range(1, 13)), index=9)
+            in_year = p_col2.number_input("ปีที่วางจำหน่าย", min_value=2015, max_value=2027, value=2025, step=1)
+            in_month = p_col3.selectbox("เดือนที่วางจำหน่าย", options=list(range(1, 13)), index=9)
 
             in_genres = st.multiselect(
-                "🕹️ เลือกแนวเกม (Genres)",
+                "แนวเกม (Genres)",
                 options=TOP_GENRES,
                 default=["Indie", "RPG"],
             )
 
             l_col1, l_col2, l_col3 = st.columns(3)
-            in_langs = l_col1.slider("🌐 จำนวนภาษาที่รองรับ", 1, 30, 8)
-            in_audio = l_col2.slider("🎙️ จำนวนภาษาเสียงพากย์", 0, 15, 1)
-            in_achievements = l_col3.number_input("🏆 จำนวน Achievements", min_value=0, max_value=500, value=30, step=5)
+            in_langs = l_col1.slider("จำนวนภาษาที่รองรับ", 1, 30, 8)
+            in_audio = l_col2.slider("จำนวนภาษาเสียงพากย์", 0, 15, 1)
+            in_achievements = l_col3.number_input("จำนวน Achievements", min_value=0, max_value=500, value=30, step=5)
 
             d_col1, d_col2, d_col3 = st.columns(3)
-            in_dlc = d_col1.number_input("🧩 จำนวน DLC", min_value=0, max_value=50, value=1, step=1)
-            in_age = d_col2.selectbox("🔞 อายุขั้นต่ำ (Required Age)", options=[0, 12, 16, 18], index=0)
-            in_desc_words = d_col3.slider("📝 ความยาวคำอธิบายหน้าร้าน (คำ)", 30, 800, 280)
+            in_dlc = d_col1.number_input("จำนวน DLC", min_value=0, max_value=50, value=1, step=1)
+            in_age = d_col2.selectbox("อายุขั้นต่ำ (Required Age)", options=[0, 12, 16, 18], index=0)
+            in_desc_words = d_col3.slider("ความยาวคำอธิบายหน้าร้าน (คำ)", 30, 800, 280)
 
-            st.markdown("**💻 ระบบปฏิบัติการ & ฟีเจอร์ Steam**")
+            st.markdown("<div class='gh-panel-label' style='margin-top:0.4rem'>PLATFORMS & STEAM FEATURES</div>", unsafe_allow_html=True)
             fc1, fc2, fc3 = st.columns(3)
             in_win = fc1.checkbox("Windows", value=True)
             in_mac = fc2.checkbox("macOS", value=True)
@@ -887,7 +1223,7 @@ with tab3:
             in_website = fc11.checkbox("Official Website", value=True)
             in_thai = fc12.checkbox("รองรับภาษาไทย", value=True)
 
-            st.form_submit_button("🔮 คำนวณโอกาสความสำเร็จด้วย AI", use_container_width=True, type="primary")
+            st.form_submit_button("คำนวณโอกาสความสำเร็จ", use_container_width=True, type="primary")
 
     in_price_usd = float(in_price_thb) / float(fx_rate)
     input_row = {col: 0 for col in feature_cols}
@@ -932,23 +1268,43 @@ with tab3:
     pred_class = int(model.predict(X_input)[0])
 
     with right_col:
-        st.caption(f"ราคาที่ประเมิน: **฿{in_price_thb:,}** *(≈ ${in_price_usd:.2f} USD)*")
+        verdict_html = (
+            f'<div class="gh-verdict-pass"><span class="gh-accent-dot"></span>&nbsp; <strong>ผลการทำนาย: มีแนวโน้มได้ระดับ Very Positive</strong> (ความน่าจะเป็น {prob_vp:.1f}%)</div>'
+            if pred_class == 1
+            else f'<div class="gh-verdict-warn"><strong>ผลการทำนาย: มีความเสี่ยงได้คะแนนต่ำกว่า 80%</strong> (โอกาส Very Positive {prob_vp:.1f}%)</div>'
+        )
+        # Single scoped Copilot-style purple-indigo radial atmospheric (github.design.md)
+        st.markdown(
+            f"""
+            <div class="gh-copilot-glow">
+                <div class="gh-copilot-header">
+                    <span class="gh-copilot-title">AI PREDICTION OUTPUT · {model_name.upper()}</span>
+                    <span class="gh-copilot-price">฿{in_price_thb:,} (${in_price_usd:.2f})</span>
+                </div>
+                {verdict_html}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         fig_gauge = go.Figure(
             go.Indicator(
                 mode="gauge+number",
                 value=prob_vp,
-                number={"suffix": "%", "font": {"size": 44, "family": "Prompt, sans-serif", "color": "#0F3D36"}},
-                title={"text": "โอกาสได้รับรีวิว Very Positive (>=80%)", "font": {"size": 15, "family": "Prompt, sans-serif"}},
+                number={"suffix": "%", "font": {"size": 42, "family": "ui-monospace, monospace", "color": "#ffffff"}},
+                title={"text": "ความน่าจะเป็น Very Positive (>=80%)", "font": {"size": 13, "color": "#9198a1"}},
                 gauge={
-                    "axis": {"range": [0, 100]},
-                    "bar": {"color": "#1F6F78"},
+                    "axis": {"range": [0, 100], "tickcolor": "#484f58", "tickfont": {"color": "#9198a1"}},
+                    "bar": {"color": "#8dd6ff"},
+                    "bgcolor": "#0d1117",
+                    "bordercolor": "#24292f",
                     "steps": [
-                        {"range": [0, 45], "color": "#FDE2DC"},
-                        {"range": [45, 70], "color": "#FFF3CD"},
-                        {"range": [70, 100], "color": "#D1F2EB"},
+                        {"range": [0, 45], "color": "rgba(255, 123, 114, 0.20)"},
+                        {"range": [45, 70], "color": "rgba(68, 147, 248, 0.18)"},
+                        {"range": [70, 100], "color": "rgba(95, 237, 131, 0.20)"},
                     ],
                     "threshold": {
-                        "line": {"color": "#E76F51", "width": 3},
+                        "line": {"color": "#5fed83", "width": 2.5},
                         "thickness": 0.75,
                         "value": 50,
                     },
@@ -956,41 +1312,52 @@ with tab3:
             )
         )
         fig_gauge.update_layout(
-            paper_bgcolor="#FFFFFF",
-            height=295,
-            margin=dict(l=20, r=20, t=55, b=10),
+            **GH_PLOT_LAYOUT,
+            height=265,
+            margin=dict(l=20, r=20, t=48, b=10),
         )
         st.plotly_chart(fig_gauge, use_container_width=True)
 
-        if pred_class == 1:
-            st.success(f"**ผลการทำนาย: มีแนวโน้มได้ระดับ Very Positive** (ความมั่นใจ {prob_vp:.1f}%)")
-        else:
-            st.warning(f"**ผลการทำนาย: มีความเสี่ยงได้คะแนนต่ำกว่า 80%** (โอกาส Very Positive {prob_vp:.1f}%)")
-
         tips = []
         if not in_cloud:
-            tips.append("เพิ่ม **Steam Cloud** (+15.8 pp Lift สูงสุดในข้อมูลจริง)")
+            tips.append("เพิ่ม <strong>Steam Cloud</strong> (+15.8 pp Lift สูงสุดในข้อมูลจริง)")
         if in_achievements == 0:
-            tips.append("เพิ่ม **Steam Achievements** (+11.9 pp Lift)")
+            tips.append("เพิ่ม <strong>Steam Achievements</strong> (+11.9 pp Lift)")
         if not in_controller:
-            tips.append("เพิ่ม **Controller Support** (+8.5 pp Lift) เพื่อรองรับจอยและ Steam Deck")
+            tips.append("เพิ่ม <strong>Controller Support</strong> (+8.5 pp Lift) เพื่อรองรับจอยและ Steam Deck")
         if not in_workshop:
-            tips.append("พิจารณาเปิด **Steam Workshop** (+9.0 pp Lift) หากเกมรองรับ Mod")
+            tips.append("พิจารณาเปิด <strong>Steam Workshop</strong> (+9.0 pp Lift) หากแนวเกมรองรับ Mod")
         if in_price_thb == 0 or in_price_thb > int(round(30 * fx_rate)):
-            tips.append(f"พิจารณาช่วงราคา Sweet Spot **฿{int(round(5*fx_rate)):,}–฿{int(round(14.99*fx_rate)):,}** (Very Positive เฉลี่ย 63.3%)")
+            tips.append(f"พิจารณาช่วงราคา Sweet Spot <strong>฿{int(round(5*fx_rate)):,}–฿{int(round(14.99*fx_rate)):,}</strong> (Very Positive เฉลี่ย 63.3%)")
         if in_langs < 8:
-            tips.append("เพิ่มการรองรับภาษา (Localization) โดยเฉพาะกลุ่ม 16+ ภาษาที่มีอัตรา Very Positive 63.1%")
+            tips.append("เพิ่มการรองรับภาษา (Localization) โดยเฉพาะกลุ่ม 16+ ภาษา (Very Positive 63.1%)")
 
         if tips:
-            st.markdown("**💡 ข้อเสนอแนะเชิงกลยุทธ์ (Decision Support):**")
-            for t in tips[:4]:
-                st.markdown(f"- {t}")
+            items_html = "".join([f"<li>{t}</li>" for t in tips[:4]])
+            st.markdown(
+                f"""
+                <div class="gh-tips-box">
+                    <div class="gh-panel-label">DECISION SUPPORT RECOMMENDATIONS</div>
+                    <ul>{items_html}</ul>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
-            st.info("สเปกและช่วงราคาของเกมอยู่ในเกณฑ์ที่เหมาะสมมากแล้ว!")
+            st.markdown(
+                """
+                <div class="gh-tips-box">
+                    <div class="gh-panel-label">DECISION SUPPORT</div>
+                    สเปกและช่วงราคาของเกมอยู่ในเกณฑ์ที่สมดุลและครอบคลุมฟีเจอร์ QoL หลักครบถ้วนแล้ว
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
     if metadata is not None:
-        st.markdown("---")
-        st.subheader("📈 ประสิทธิภาพของแบบจำลอง (Performance Evaluation)")
+        st.markdown("<div style='height:1.1rem'></div>", unsafe_allow_html=True)
+        st.markdown('<div class="gh-panel-label">EVALUATION METRICS · STRATIFIED 80/20 TEST SET (5,477 GAMES)</div>', unsafe_allow_html=True)
+        st.subheader("ประสิทธิภาพของแบบจำลอง (Performance Evaluation)")
         m = metadata.get("metrics", {})
         mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
         mc1.metric("Accuracy", f"{m.get('accuracy', 0)*100:.1f}%")
@@ -1000,44 +1367,50 @@ with tab3:
         mc5.metric("ROC-AUC", f"{m.get('roc_auc', 0):.3f}")
         mc6.metric("PR-AUC", f"{m.get('pr_auc', 0):.3f}")
 
+        st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
         ev1, ev2 = st.columns([1.2, 1])
         with ev1:
             if "all_models_comparison" in metadata:
-                st.markdown("**ตารางเปรียบเทียบ 4 โมเดล (Test Set 5,477 เกม)**")
+                st.markdown('<div class="gh-panel-label">BENCHMARK · 4 CLASSIFICATION MODELS</div>', unsafe_allow_html=True)
                 st.dataframe(pd.DataFrame(metadata["all_models_comparison"]), use_container_width=True, hide_index=True)
         with ev2:
             if "top_features" in metadata:
-                st.markdown("**Top 10 Features ที่มีอิทธิพลสูงสุด (XGBoost)**")
+                st.markdown('<div class="gh-panel-label">EXPLAINABILITY · TOP 10 FEATURES (XGBOOST)</div>', unsafe_allow_html=True)
                 df_fi = pd.DataFrame(metadata["top_features"]).head(10).sort_values("Importance", ascending=True)
-                fig_fi = px.bar(
-                    df_fi,
-                    x="Importance",
-                    y="Feature",
-                    orientation="h",
-                    color="Importance",
-                    color_continuous_scale="Teal",
+                fig_fi = go.Figure(
+                    go.Bar(
+                        x=df_fi["Importance"],
+                        y=df_fi["Feature"],
+                        orientation="h",
+                        marker_color="#8dd6ff",
+                        hovertemplate="<b>%{y}</b><br>Importance: %{x:.4f}<extra></extra>",
+                    )
                 )
                 fig_fi.update_layout(
-                    font=PLOT_FONT,
-                    paper_bgcolor="#FFFFFF",
-                    plot_bgcolor="#F8FBFA",
-                    coloraxis_showscale=False,
+                    **GH_PLOT_LAYOUT,
+                    xaxis=dict(**GH_AXIS_STYLE, title="Importance Score"),
+                    yaxis={
+                        **GH_AXIS_STYLE,
+                        "showgrid": False,
+                        "tickfont": dict(color="#f0f6fc", family="ui-monospace, monospace", size=11),
+                    },
                     height=330,
-                    margin=dict(l=10, r=10, t=10, b=10),
+                    margin=dict(l=10, r=15, t=12, b=20),
                 )
                 st.plotly_chart(fig_fi, use_container_width=True)
 
 # ========================== TAB 4: DATASET EXPLORER =========================
 with tab4:
-    st.subheader("🔎 สำรวจและค้นหาข้อมูลเกมในชุดข้อมูล (ราคาแสดงเป็นบาทไทย)")
+    st.markdown('<div class="gh-panel-label">WORKFLOW TABLE · INTERACTIVE QUERY & EXPORT</div>', unsafe_allow_html=True)
+    st.subheader("สำรวจและค้นหาข้อมูลเกมในชุดข้อมูล (ราคาบาทไทย)")
     search_col, sort_col = st.columns([2, 1])
-    query = search_col.text_input("ค้นหาชื่อเกม (เช่น Hollow Knight, Stardew, Hades, Elden Ring)")
+    query = search_col.text_input("ค้นหาชื่อเกม", placeholder="พิมพ์ชื่อเกม เช่น Hollow Knight, Stardew, Hades, Elden Ring")
     sort_options = {
-        "จำนวนรีวิวรวม (มาก → น้อย)": "total_reviews",
-        "อัตรารีวิวเชิงบวก % (มาก → น้อย)": "positive_rate",
-        "ราคาบาท (มาก → น้อย)": "price_thb",
+        "จำนวนรีวิวรวม (มาก -> น้อย)": "total_reviews",
+        "อัตรารีวิวเชิงบวก % (มาก -> น้อย)": "positive_rate",
+        "ราคาบาท (มาก -> น้อย)": "price_thb",
         "ยอดผู้ครอบครองประเมิน": "mid_owners",
-        "ปีที่วางจำหน่าย (ใหม่ → เก่า)": "release_year",
+        "ปีที่วางจำหน่าย (ใหม่ -> เก่า)": "release_year",
     }
     sort_label = sort_col.selectbox("เรียงลำดับตาม", options=list(sort_options.keys()), index=0)
     sort_by = sort_options[sort_label]
@@ -1094,8 +1467,27 @@ with tab4:
 
     csv_bytes = view_th.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        label="⬇️ ดาวน์โหลดข้อมูลที่กรองแล้ว (.csv)",
+        label="ดาวน์โหลดข้อมูลที่กรองแล้ว (.csv)",
         data=csv_bytes,
         file_name="steam_games_filtered_thb.csv",
         mime="text/csv",
     )
+
+# ---------------------------------------------------------------------------
+# Bottom Pure-Black Footer Band (#000000 canvas-pure, 0px radius)
+# ---------------------------------------------------------------------------
+st.markdown(
+    """
+    <div class="gh-footer-band">
+        <div>
+            Mini Project 1: Data Visualization and Analytics · 2569-2 คคพ.68-1 Selected Topics in Computer Software<br>
+            จัดทำโดย นายวงศ์รพี ศิริวารินทร์ (056860405034-0) · สาขาวิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มทร.พระนคร
+        </div>
+        <div style="display:flex; gap:1.25rem;">
+            <a href="https://huggingface.co/datasets/FronkonGames/steam-games-dataset" target="_blank">FronkonGames Dataset</a>
+            <a href="https://github.com/wongrapee-s-hash/steam-game-analytics" target="_blank">GitHub Repository</a>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
